@@ -16,6 +16,7 @@
 package io.netty.handler.codec.compression;
 
 import io.netty.channel.embedded.EmbeddedChannel;
+import org.junit.jupiter.api.Test;
 
 import static io.netty.handler.codec.compression.ZstdConstants.MAX_BLOCK_SIZE;
 
@@ -31,5 +32,12 @@ public class ZstdIntegrationTest extends AbstractIntegrationTest {
     @Override
     protected EmbeddedChannel createDecoder() {
         return new EmbeddedChannel(new ZstdDecoder());
+    }
+
+    @Test
+    public void testDecompressionBombIsForwardedIncrementally() {
+        // 32 MiB of zeros compress into a few KiB. The decoder must forward the decompressed data while it is
+        // decompressing instead of holding all of it before the first buffer reaches the next handler.
+        testDecompressWithinMemoryLimit(1024 * 1024, 32, 16 * 1024 * 1024);
     }
 }
